@@ -106,6 +106,29 @@ class LettermintConnection(models.Model):
     event_count = fields.Integer(compute="_compute_event_stats")
     failed_event_count = fields.Integer(compute="_compute_event_stats")
     last_event_at = fields.Datetime("Last event received", compute="_compute_event_stats")
+    sync_suppressions = fields.Boolean(
+        "Synchronize suppressions",
+        default=True,
+        help="Keep the Odoo blocklist and the Lettermint suppressions of this project in sync.",
+    )
+    suppression_ids = fields.One2many("lettermint.suppression", "connection_id")
+    suppression_count = fields.Integer(compute="_compute_suppression_count")
+    suppression_import_state = fields.Selection(
+        [("running", "Running"), ("done", "Done"), ("failed", "Failed")],
+        readonly=True,
+        copy=False,
+    )
+    suppression_import_phase = fields.Selection(
+        [("lettermint", "Lettermint suppressions"), ("odoo", "Odoo blocklist")],
+        readonly=True,
+        copy=False,
+    )
+    suppression_import_attempts = fields.Integer(readonly=True, copy=False)
+    suppression_import_started_at = fields.Datetime(readonly=True, copy=False)
+    suppression_import_next_at = fields.Datetime(readonly=True, copy=False)
+    suppression_import_cursor = fields.Char(readonly=True, copy=False)
+    suppression_import_routes = fields.Char(readonly=True, copy=False)
+    suppression_import_error = fields.Text(readonly=True, copy=False)
     status_message = fields.Text("Last check", readonly=True, copy=False)
     checked_at = fields.Datetime("Last checked", readonly=True, copy=False)
 
@@ -131,6 +154,50 @@ class LettermintConnection(models.Model):
             connection.event_count = Event.search_count(domain)
             connection.failed_event_count = Event.search_count(domain + [("state", "=", "failed")])
             connection.last_event_at = Event.search(domain, order="id desc", limit=1).create_date
+
+    def _compute_suppression_count(self):
+        Suppression = self.env["lettermint.suppression"].sudo()
+        for connection in self:
+            connection.suppression_count = (
+                Suppression.search_count([("connection_id", "=", connection.id)])
+                if isinstance(connection.id, int)
+                else 0
+            )
+
+    def action_import_suppressions(self):
+        """Import the suppressions of Lettermint, then export the Odoo blocklist."""
+        self.write(
+            {
+                "suppression_import_state": "running",
+                "suppression_import_phase": "lettermint",
+                "suppression_import_started_at": fields.Datetime.now(),
+                "suppression_import_cursor": False,
+                "suppression_import_routes": False,
+                "suppression_import_error": False,
+                "suppression_import_attempts": 0,
+                "suppression_import_next_at": False,
+            }
+        )
+        self.env["lettermint.suppression"]._trigger()
+        return True
+
+    def write(self, vals):
+        started = self.filtered(lambda connection: not connection.sync_suppressions)
+        result = super().write(vals)
+        if vals.get("sync_suppressions") and started:
+            # Events that arrived while the synchronization was off were ignored. Import again.
+            started.action_import_suppressions()
+        return result
+
+    def action_open_suppressions(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Lettermint suppressions"),
+            "res_model": "lettermint.suppression",
+            "view_mode": "list,form",
+            "domain": [("connection_id", "=", self.id)],
+        }
 
     # ------------------------------------------------------------------
     # Team API

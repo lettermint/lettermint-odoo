@@ -91,7 +91,12 @@ class LettermintEvent(models.Model):
             "recipient": tools.email_normalize(recipient) if isinstance(recipient, str) else False,
             "summary": self._summary(envelope["event"], data),
             "sandbox": envelope.get("sandbox") is True,
-            "payload": self._payload_to_store(envelope["event"], data),
+            "payload": dict(
+                self._payload_to_store(envelope["event"], data),
+                _context=envelope.get("context")
+                if isinstance(envelope.get("context"), dict)
+                else {},
+            ),
         }
 
     @api.model
@@ -282,6 +287,27 @@ class LettermintEvent(models.Model):
             all_recipients=True,
         )
         return "done"
+
+    # ------------------------------------------------------------------
+    # Suppressions
+    # ------------------------------------------------------------------
+
+    def _handle_suppression_added(self):
+        if not self.connection_id.sync_suppressions:
+            return "ignored"
+        payload = self.payload or {}
+        found = self.env["lettermint.suppression"]._from_lettermint(
+            self.connection_id, payload, context=payload.get("_context")
+        )
+        return "done" if found else "ignored"
+
+    def _handle_suppression_removed(self):
+        if not self.connection_id.sync_suppressions:
+            return "ignored"
+        found = self.env["lettermint.suppression"]._removed_in_lettermint(
+            self.connection_id, self.payload or {}
+        )
+        return "done" if found else "ignored"
 
     def _handle_message_delivered(self):
         # Odoo already shows an accepted email as delivered. Keep the event for reference.

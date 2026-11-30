@@ -15,6 +15,7 @@ This connector is in **beta** for Odoo Community 18 and 19. Live email delivery 
 - Select a Lettermint route for each outgoing mail server.
 - Send campaigns with Odoo tracking and unsubscribe links.
 - See bounces and failed deliveries on Odoo messages, contacts, and campaign statistics.
+- Keep the Odoo blocklist and the Lettermint suppressions in sync.
 - Test your connection and send a test email from Odoo.
 
 ## Requirements
@@ -97,6 +98,15 @@ With a webhook, Lettermint reports what happens after Odoo sends an email throug
 Odoo shows an email as **Delivered** when Lettermint accepts it. A later bounce or failure replaces that status. Other events, such as soft bounces, opens, and clicks, do not change a status. Administrators can see all events under **Settings → Technical → Email → Lettermint Events**, and on the contact with the **Email events** button.
 
 Odoo processes an event about one minute after it arrives. If an event cannot be processed, Odoo tries again later. After five attempts, the event gets the status **Failed**. Open the event to see the error, and select **Process Again** after you correct the cause.
+
+## Suppressions and the blocklist
+
+The guided setup keeps the Odoo blocklist and the suppressions of the Lettermint project in sync. The Odoo blocklist applies to email campaigns.
+
+- **Lettermint to Odoo.** When Lettermint suppresses an address for the project or for the whole team, Odoo adds it to the blocklist. This includes hard bounces, spam complaints, unsubscribes, and manual suppressions. When Lettermint removes the suppression, Odoo removes the address from the blocklist again, but only if the suppression put it there. Suppressions of a domain or an extension are not copied.
+- **Odoo to Lettermint.** When an address is added to the Odoo blocklist, for example from an unsubscribe link, Odoo adds a manual suppression for campaign email to the project. When the address is removed from the blocklist, Odoo deletes this suppression. Odoo does not delete suppressions that Lettermint created, such as bounces and complaints. Remove those in Lettermint.
+
+After the setup, Odoo imports the existing suppressions and then sends the existing blocklist to Lettermint. A large list can take some minutes. To import again, open the connection and select **Import Suppressions**. To stop the synchronization, turn off **Synchronize suppressions** on the connection. Each change is listed under **Settings → Technical → Email → Lettermint Suppressions**. If Lettermint refuses a change five times, it gets the status **Failed**. Correct the cause and select **Try Again**.
 
 ## Data transfer
 

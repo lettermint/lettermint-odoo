@@ -5,3 +5,4 @@ access_lettermint_event,Lettermint event administrator,model_lettermint_event,ba
 access_lettermint_setup,Lettermint setup administrator,model_lettermint_setup,base.group_system,1,1,1,1
 access_lettermint_setup_option,Lettermint setup option administrator,model_lettermint_setup_option,base.group_system,1,1,1,1
 access_lettermint_disconnect,Lettermint disconnect administrator,model_lettermint_disconnect,base.group_system,1,1,1,1
+access_lettermint_suppression,Lettermint suppression administrator,model_lettermint_suppression,base.group_system,1,1,0,1
