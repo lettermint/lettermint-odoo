@@ -1,5 +1,5 @@
 {
-    "name": "Email API Connector",
+    "name": "Lettermint Email",
     "version": "19.0.0.1.0",
     "summary": "Send Odoo email through Lettermint",
     "description": "Requires a Lettermint account. Service fees can apply. After "

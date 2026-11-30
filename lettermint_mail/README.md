@@ -1,4 +1,4 @@
-# Lettermint Email API Connector for Odoo
+# Lettermint Email for Odoo
 
 Send invoices, notifications, and other Odoo email with [Lettermint](https://lettermint.co).
 
@@ -6,7 +6,7 @@ This connector is in **beta** for Odoo Community 18 and 19. Live email delivery 
 
 ## Installation
 
-Use the module for your Odoo version. Copy it into your Odoo add-ons directory, restart Odoo, and update the Apps list in developer mode. Install **Email API Connector**.
+Use the module for your Odoo version. Copy it into your Odoo add-ons directory, restart Odoo, and update the Apps list in developer mode. Install **Lettermint Email**.
 
 ## Configuration
 

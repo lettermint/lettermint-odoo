@@ -5,3 +5,4 @@ def uninstall_hook(env):
         "UPDATE ir_mail_server SET active = false, smtp_host = NULL, smtp_pass = NULL WHERE smtp_authentication = 'lettermint'"
     )
     env["ir.mail_server"].invalidate_model()
+    env["ir.config_parameter"].sudo().search([("key", "=like", "lettermint.%")]).unlink()

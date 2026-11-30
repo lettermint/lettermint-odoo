@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 import requests
 
 from odoo.tests import TransactionCase, tagged
-from ..transport import ApiSession, DeliveryError, prepare_payload
+from ..transport import DEFAULT_API_URL, ApiSession, DeliveryError, api_url, prepare_payload
 
 
 @tagged("post_install", "-at_install")
@@ -145,6 +145,38 @@ class TestTransport(TransactionCase):
         self.assertEqual(len(payload["attachments"]), 1)
         self.assertEqual(payload["attachments"][0]["content_type"], "message/rfc822")
         self.assertEqual(payload["text"], "Plain text body\n")
+
+    def test_api_url(self):
+        self.assertEqual(api_url(None), DEFAULT_API_URL)
+        self.assertEqual(api_url("  "), DEFAULT_API_URL)
+        self.assertEqual(api_url("https://api.example.com/v1/"), "https://api.example.com/v1")
+        self.assertEqual(api_url("http://localhost/v1"), "http://localhost/v1")
+        self.assertEqual(
+            api_url("http://host.docker.internal:8080/v1"), "http://host.docker.internal:8080/v1"
+        )
+        for value in (
+            "http://api.example.com/v1",
+            "ftp://api.example.com/v1",
+            "https://user:secret@api.example.com/v1",
+            "https://api.example.com/v1?token=secret",
+            "https://api.example.com/v1#fragment",
+            "https://api.example.com:invalid/v1",
+            "api.example.com/v1",
+        ):
+            with self.subTest(value=value), self.assertRaises(DeliveryError) as error:
+                api_url(value)
+            self.assertNotIn("secret", str(error.exception))
+
+    def test_custom_api_url(self):
+        session = ApiSession(
+            "secret-test-token", "", "", "", "test-db", 1, "http://localhost:8000/v1/"
+        )
+        response = Mock(status_code=200)
+        with patch(
+            "odoo.addons.lettermint_mail.transport.requests.request", return_value=response
+        ) as request:
+            session.ping()
+        self.assertEqual(request.call_args.args, ("GET", "http://localhost:8000/v1/ping"))
 
     def test_duplicate_custom_headers_fail(self):
         msg = self.message()
