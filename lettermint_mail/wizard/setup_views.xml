@@ -14,7 +14,7 @@
                 </div>
                 <div invisible="step != 'token'">
                     <p>
-                        In Lettermint, open <strong>Team settings → API tokens</strong> and create a team API token
+                        In Lettermint, open <strong>Manage team → API tokens</strong> and create a team API token
                         with full access and no expiry date. Odoo uses this token once to create its own API tokens
                         and a webhook. Odoo does not keep this token. You can delete it after the setup.
                     </p>

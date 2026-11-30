@@ -16,6 +16,8 @@ TIMEOUT = (10, 60)
 MAX_METADATA_VALUE = 500
 # Odoo adds this header to tell retries of one mail.mail apart from a new send of the message.
 MAIL_ID_HEADER = "X-Lettermint-Odoo-Mail"
+# Lettermint accepts send requests up to 50 MB, including base64 attachments.
+MAX_REQUEST_SIZE = 50 * 1024 * 1024
 
 
 class DeliveryError(Exception):
@@ -208,8 +210,8 @@ class ApiSession:
             data = json.dumps(
                 payload, ensure_ascii=True, sort_keys=True, separators=(",", ":")
             ).encode()
-            if len(data) > 25 * 1024 * 1024:
-                raise DeliveryError("The API request exceeds the 25 MB size limit.")
+            if len(data) > MAX_REQUEST_SIZE:
+                raise DeliveryError("The API request exceeds the 50 MB size limit.")
             headers["Content-Type"] = "application/json"
         try:
             response = requests.request(

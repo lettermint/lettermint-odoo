@@ -172,6 +172,23 @@ class TestTransport(TransactionCase):
                 self.session().ping()
         self.assertNotIn("secret", str(error.exception))
 
+    def test_request_size_limit(self):
+        response = Mock(status_code=202)
+        response.json.return_value = {"message_id": "accepted-id"}
+        with patch(
+            "odoo.addons.lettermint_mail.transport.requests.request", return_value=response
+        ) as request:
+            # A small request is sent. A request over the limit is refused before it is sent.
+            with patch("odoo.addons.lettermint_mail.transport.MAX_REQUEST_SIZE", 10_000):
+                self.session().send_message(self.message(), "", ["reader@example.com"])
+                self.assertEqual(request.call_count, 1)
+                large = self.message()
+                large.add_attachment(b"x" * 10_000, maintype="application", subtype="octet-stream")
+                with self.assertRaises(DeliveryError) as error:
+                    self.session().send_message(large, "", ["reader@example.com"])
+            self.assertEqual(request.call_count, 1)
+        self.assertIn("50 MB", str(error.exception))
+
     def test_invalid_success_response(self):
         response = Mock(status_code=202)
         for value in ({}, [], {"message_id": None}):

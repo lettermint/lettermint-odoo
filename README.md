@@ -41,7 +41,7 @@ For Odoo Online, use the separate [SMTP setup guide](docs/odoo-online.md). These
 ### Guided setup
 
 1. In Lettermint, create a project and verify your sender domain.
-2. In Lettermint, open **Team settings → API tokens** and create a team API token with full access and no expiry date.
+2. In Lettermint, open **Manage team → API tokens** and create a team API token with full access and no expiry date.
 3. In Odoo, open **Settings**. In the **Emails** section, select **Set up Lettermint**.
 4. Enter the team API token and select **Next**.
 5. Select the project, the route for business email, and the sender domain. If **Lettermint Email Marketing** is installed, also select the route for campaigns.
@@ -80,7 +80,7 @@ Keep **Use Exclusion List** enabled where this setting is available. Send a test
 ## Usage notes
 
 - Each email must have at least one visible **To** recipient. Use SMTP for emails with BCC recipients only.
-- The limit is 50 recipients per email and 25 MB per request, including attachments.
+- The limit is 50 recipients per email and 50 MB per request, including attachments.
 - Use SMTP for signed or encrypted emails and other message formats that the API does not support.
 - To receive replies, use **Lettermint Incoming Email** or configure an incoming mail server in Odoo.
 - To inspect a failed email, open **Settings → Technical → Email → Emails**. Correct the cause before you try again. If the send result is unclear, or the attempt is more than 24 hours old, check Lettermint activity first to avoid duplicate email.
