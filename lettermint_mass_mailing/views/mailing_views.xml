@@ -8,7 +8,8 @@
                 <field name="lettermint_api_server" invisible="1"/>
                 <div class="alert alert-info" role="alert" invisible="not lettermint_api_server">
                     This campaign uses the route set on the selected Lettermint server.
-                    Odoo controls tracking and unsubscribe links. Lettermint delivery and bounce events are not synchronized.
+                    Odoo controls tracking and unsubscribe links. Lettermint reports bounces and failed deliveries
+                    to the campaign statistics.
                 </div>
             </xpath>
         </field>

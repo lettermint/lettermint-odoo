@@ -1,0 +1,92 @@
+<odoo>
+    <record id="lettermint_setup_form" model="ir.ui.view">
+        <field name="name">lettermint.setup.form</field>
+        <field name="model">lettermint.setup</field>
+        <field name="arch" type="xml">
+            <form string="Set up Lettermint">
+                <field name="step" invisible="1"/>
+                <field name="project_ref" invisible="1"/>
+                <field name="show_campaigns" invisible="1"/>
+                <field name="webhook_possible" invisible="1"/>
+                <field name="project_sandbox" invisible="1"/>
+                <div class="alert alert-danger" role="alert" invisible="not error_message">
+                    <field name="error_message" nolabel="1"/>
+                </div>
+                <div invisible="step != 'token'">
+                    <p>
+                        In Lettermint, open <strong>Manage team → API tokens</strong> and create a team API token
+                        with full access and no expiry date. Odoo uses this token once to create its own API tokens
+                        and a webhook. Odoo does not keep this token. You can delete it after the setup.
+                    </p>
+                    <group>
+                        <field name="setup_token" password="True" required="step == 'token'"
+                               placeholder="lm_team_..."/>
+                    </group>
+                </div>
+                <div invisible="step != 'project'">
+                    <group>
+                        <field name="project_option_id" options="{'no_create': True, 'no_open': True}"
+                               required="step == 'project'"/>
+                        <field name="route_option_id" options="{'no_create': True, 'no_open': True}"
+                               required="step == 'project'"/>
+                        <field name="broadcast_option_id" options="{'no_create': True, 'no_open': True}"
+                               invisible="not show_campaigns"/>
+                        <field name="domain_option_id" options="{'no_create': True, 'no_open': True}"
+                               required="step == 'project'"/>
+                    </group>
+                    <div class="alert alert-warning" role="alert" invisible="not project_sandbox">
+                        This project is in sandbox mode. Lettermint accepts the email but does not deliver it.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="webhook_possible">
+                        Lettermint sends delivery events only to an HTTPS address. This database uses
+                        <field name="webhook_url" class="d-inline" readonly="1"/>. Odoo sends email, but it does
+                        not receive bounces or other events. After you change the web base URL to the public
+                        HTTPS address of Odoo, select Create Webhook on the connection.
+                    </div>
+                    <div class="alert alert-info" role="alert">
+                        Odoo creates an outgoing mail server for each route and a webhook for delivery events.
+                        After your consent, Odoo sends sender and recipient addresses, message content, headers,
+                        and attachments to Lettermint for email delivery. A Lettermint account is required.
+                        Service fees can apply. The API tokens are stored in the Odoo database. Protect database
+                        backups.
+                    </div>
+                    <group>
+                        <field name="consent" required="step == 'project'"/>
+                    </group>
+                </div>
+                <footer>
+                    <button name="action_load" string="Next" type="object" class="btn-primary"
+                            invisible="step != 'token'"/>
+                    <button name="action_connect" string="Connect" type="object" class="btn-primary"
+                            invisible="step != 'project'"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="lettermint_disconnect_form" model="ir.ui.view">
+        <field name="name">lettermint.disconnect.form</field>
+        <field name="model">lettermint.disconnect</field>
+        <field name="arch" type="xml">
+            <form string="Disconnect Lettermint">
+                <p>
+                    Odoo deletes the webhook, archives the outgoing mail servers of this connection, and removes the
+                    stored API tokens. Email that uses these servers is not sent until you configure another server.
+                </p>
+                <p>
+                    To also delete the API tokens in Lettermint, enter a team API token with full access.
+                    Odoo does not keep this token.
+                </p>
+                <group>
+                    <field name="connection_id" readonly="1"/>
+                    <field name="setup_token" password="True" placeholder="Optional"/>
+                </group>
+                <footer>
+                    <button name="action_disconnect" string="Disconnect" type="object" class="btn-danger"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

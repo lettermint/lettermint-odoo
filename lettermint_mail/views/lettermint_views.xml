@@ -1,0 +1,299 @@
+<odoo>
+    <record id="lettermint_connection_form" model="ir.ui.view">
+        <field name="name">lettermint.connection.form</field>
+        <field name="model">lettermint.connection</field>
+        <field name="arch" type="xml">
+            <form string="Lettermint connection" create="0">
+                <header>
+                    <button name="action_check" string="Check Connection" type="object" class="btn-primary"/>
+                    <button name="action_create_webhook" string="Create Webhook" type="object"
+                            invisible="webhook_ref"/>
+                    <button name="action_test_webhook" string="Send Test Event" type="object"
+                            invisible="not webhook_ref"/>
+                    <button name="action_update_webhook" string="Update Webhook" type="object"
+                            invisible="not webhook_ref"/>
+                    <button name="action_disconnect" string="Disconnect" type="object"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_events" type="object" class="oe_stat_button" icon="fa-bolt">
+                            <field name="event_count" widget="statinfo" string="Events"/>
+                        </button>
+                        <button name="action_open_suppressions" type="object" class="oe_stat_button" icon="fa-ban">
+                            <field name="suppression_count" widget="statinfo" string="Suppressions"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not failed_event_count">
+                        Odoo could not process <field name="failed_event_count" class="d-inline"/> events.
+                        Open the events to see the error.
+                    </div>
+                    <group>
+                        <group string="Lettermint">
+                            <field name="project_ref"/>
+                            <field name="team_token_expires_at" invisible="not team_token_expires_at"/>
+                            <field name="checked_at"/>
+                            <field name="status_message" invisible="not status_message"/>
+                        </group>
+                        <group string="Delivery events">
+                            <field name="webhook_url" widget="CopyClipboardChar"/>
+                            <field name="webhook_ref"/>
+                            <field name="last_event_at"/>
+                        </group>
+                    </group>
+                    <group string="Suppressions">
+                        <group>
+                            <field name="sync_suppressions" widget="boolean_toggle"/>
+                            <field name="suppression_import_state" invisible="not suppression_import_state"/>
+                        </group>
+                        <group>
+                            <button name="action_import_suppressions" type="object" string="Import Suppressions"
+                                    class="btn-secondary" invisible="not sync_suppressions"
+                                    help="Add the Lettermint suppressions to the Odoo blocklist, and the Odoo blocklist to Lettermint."/>
+                        </group>
+                        <field name="suppression_import_error" invisible="not suppression_import_error" colspan="2"/>
+                    </group>
+                    <notebook>
+                        <page string="Outgoing mail servers" name="servers">
+                            <field name="mail_server_ids" readonly="1">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="from_filter"/>
+                                    <field name="lettermint_route"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="lettermint_connection_list" model="ir.ui.view">
+        <field name="name">lettermint.connection.list</field>
+        <field name="model">lettermint.connection</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="name"/>
+                <field name="project_ref"/>
+                <field name="webhook_ref"/>
+                <field name="last_event_at"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_lettermint_connection" model="ir.actions.act_window">
+        <field name="name">Lettermint connections</field>
+        <field name="res_model">lettermint.connection</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect Odoo to Lettermint</p>
+            <p>Open Settings and select Set up Lettermint in the Emails section.</p>
+        </field>
+    </record>
+
+    <record id="lettermint_event_list" model="ir.ui.view">
+        <field name="name">lettermint.event.list</field>
+        <field name="model">lettermint.event</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="state == 'failed'" decoration-muted="state == 'ignored'">
+                <field name="occurred_at"/>
+                <field name="event_type"/>
+                <field name="recipient"/>
+                <field name="summary"/>
+                <field name="sandbox" optional="hide"/>
+                <field name="connection_id" optional="hide"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="lettermint_event_form" model="ir.ui.view">
+        <field name="name">lettermint.event.form</field>
+        <field name="model">lettermint.event</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_retry" string="Process Again" type="object" invisible="state != 'failed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="event_type"/>
+                            <field name="occurred_at"/>
+                            <field name="recipient"/>
+                            <field name="summary"/>
+                            <field name="sandbox"/>
+                        </group>
+                        <group>
+                            <field name="connection_id"/>
+                            <field name="event_uid"/>
+                            <field name="message_ref"/>
+                            <field name="rfc_message_id"/>
+                            <field name="attempts"/>
+                        </group>
+                    </group>
+                    <field name="error" invisible="not error"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="lettermint_event_search" model="ir.ui.view">
+        <field name="name">lettermint.event.search</field>
+        <field name="model">lettermint.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="recipient"/>
+                <field name="event_type"/>
+                <field name="message_ref"/>
+                <field name="rfc_message_id"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="pending" string="Pending" domain="[('state', '=', 'pending')]"/>
+                <group>
+                    <filter name="group_type" string="Event" context="{'group_by': 'event_type'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lettermint_event" model="ir.actions.act_window">
+        <field name="name">Lettermint events</field>
+        <field name="res_model">lettermint.event</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_lettermint_event_retry" model="ir.actions.server">
+        <field name="name">Process Again</field>
+        <field name="model_id" ref="model_lettermint_event"/>
+        <field name="binding_model_id" ref="model_lettermint_event"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_retry()</field>
+    </record>
+
+    <menuitem id="menu_lettermint_connection" name="Lettermint Connections" parent="base.menu_email"
+              action="action_lettermint_connection" sequence="50"/>
+    <menuitem id="menu_lettermint_event" name="Lettermint Events" parent="base.menu_email"
+              action="action_lettermint_event" sequence="51"/>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.lettermint</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="mail.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='email_servers_setting']" position="after">
+                <setting id="lettermint_setting" string="Lettermint"
+                         help="Send email through Lettermint and receive delivery results in Odoo">
+                    <field name="lettermint_connection_count" invisible="1"/>
+                    <div class="mt8">
+                        <button name="action_lettermint_setup" type="object" class="btn-link"
+                                icon="oi-arrow-right" string="Set up Lettermint"/>
+                    </div>
+                    <div invisible="not lettermint_connection_count">
+                        <button name="action_lettermint_connections" type="object" class="btn-link"
+                                icon="oi-arrow-right" string="Lettermint connections"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="ir_mail_server_form_connection" model="ir.ui.view">
+        <field name="name">ir.mail.server.lettermint.connection</field>
+        <field name="model">ir.mail_server</field>
+        <field name="inherit_id" ref="lettermint_mail.ir_mail_server_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='lettermint_token']" position="before">
+                <field name="lettermint_connection_id" invisible="not lettermint_connection_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_partner_form_lettermint" model="ir.ui.view">
+        <field name="name">res.partner.lettermint</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_lettermint_events" type="object" class="oe_stat_button" icon="fa-envelope-o"
+                        groups="base.group_system" invisible="not lettermint_event_count">
+                    <field name="lettermint_event_count" widget="statinfo" string="Email events"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+    <record id="lettermint_suppression_list" model="ir.ui.view">
+        <field name="name">lettermint.suppression.list</field>
+        <field name="model">lettermint.suppression</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="state == 'failed'">
+                <field name="email"/>
+                <field name="origin"/>
+                <field name="reason"/>
+                <field name="state"/>
+                <field name="connection_id" optional="hide"/>
+                <field name="error" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="lettermint_suppression_form" model="ir.ui.view">
+        <field name="name">lettermint.suppression.form</field>
+        <field name="model">lettermint.suppression</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_retry" string="Try Again" type="object" invisible="state != 'failed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="email"/>
+                            <field name="origin"/>
+                            <field name="reason"/>
+                        </group>
+                        <group>
+                            <field name="connection_id"/>
+                            <field name="ref"/>
+                            <field name="blocked_by_lettermint"/>
+                            <field name="posted"/>
+                            <field name="attempts"/>
+                        </group>
+                    </group>
+                    <field name="error" invisible="not error"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="lettermint_suppression_search" model="ir.ui.view">
+        <field name="name">lettermint.suppression.search</field>
+        <field name="model">lettermint.suppression</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="email"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="from_odoo" string="From the Odoo blocklist" domain="[('origin', '=', 'odoo')]"/>
+                <filter name="from_lettermint" string="From Lettermint" domain="[('origin', '=', 'lettermint')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lettermint_suppression" model="ir.actions.act_window">
+        <field name="name">Lettermint suppressions</field>
+        <field name="res_model">lettermint.suppression</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_lettermint_suppression" name="Lettermint Suppressions" parent="base.menu_email"
+              action="action_lettermint_suppression" sequence="52"/>
+</odoo>

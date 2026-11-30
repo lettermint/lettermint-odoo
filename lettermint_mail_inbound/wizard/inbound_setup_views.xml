@@ -1,0 +1,38 @@
+<odoo>
+    <record id="lettermint_inbound_setup_form" model="ir.ui.view">
+        <field name="name">lettermint.inbound.setup.form</field>
+        <field name="model">lettermint.inbound.setup</field>
+        <field name="arch" type="xml">
+            <form string="Set up incoming email">
+                <div class="alert alert-danger" role="alert" invisible="not error_message">
+                    <field name="error_message" nolabel="1"/>
+                </div>
+                <p>
+                    Lettermint receives email for a domain and sends it to Odoo. Odoo then adds replies to the
+                    correct document and creates records from email to aliases, such as leads or tasks.
+                </p>
+                <div class="alert alert-warning" role="alert">
+                    The MX record of the domain must point to Lettermint. All email for this domain then goes to
+                    Odoo. Email to mailboxes on this domain stops arriving at your current email provider. Use a
+                    domain that only Odoo uses, for example <code>replies.example.com</code>.
+                </div>
+                <group>
+                    <field name="connection_id" readonly="1"/>
+                    <field name="domain" required="1" placeholder="replies.example.com"/>
+                    <field name="use_as_alias_domain"/>
+                    <field name="move_aliases" invisible="not use_as_alias_domain"/>
+                    <field name="confirm_mx"/>
+                    <field name="setup_token" password="True" placeholder="lm_team_..."/>
+                </group>
+                <p class="text-muted">
+                    Odoo uses the team API token once to create an inbound route in the project and to add
+                    incoming email to the webhook. Odoo does not keep this token.
+                </p>
+                <footer>
+                    <button name="action_setup" string="Set Up" type="object" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

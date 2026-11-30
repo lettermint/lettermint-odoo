@@ -1,12 +1,12 @@
-# Lettermint Email Campaign Connector for Odoo
+# Lettermint Email Marketing for Odoo
 
 Send email campaigns with [Lettermint](https://lettermint.co). Keep Odoo tracking and unsubscribe links.
 
-This connector is in **beta** for Odoo Community 18 and 19. Live email delivery still needs verification. Odoo Enterprise and Odoo.sh have not been verified. Odoo Online requires separate SMTP setup.
+This connector supports Odoo Community 18 and 19. Odoo Enterprise and Odoo.sh have not been verified. Odoo Online requires separate SMTP setup.
 
 ## Installation
 
-Use the module for your Odoo version. Copy it into your Odoo add-ons directory, restart Odoo, and update the Apps list in developer mode. Install **Email API Connector**, Odoo **Email Marketing**, and then **Email Campaign Connector**.
+Use the module for your Odoo version. Copy it into your Odoo add-ons directory, restart Odoo, and update the Apps list in developer mode. Install **Lettermint Email**, Odoo **Email Marketing**, and then **Lettermint Email Marketing**.
 
 ## Configuration
 
@@ -19,9 +19,9 @@ See the [installation and configuration guide](https://github.com/lettermint/let
 ## Usage notes
 
 - Each email needs at least one visible **To** recipient. Use SMTP for emails with BCC recipients only, signed or encrypted emails, and other unsupported formats.
-- The limit is 50 recipients per email and 25 MB per request, including attachments.
+- The limit is 50 recipients per email and 50 MB per request, including attachments.
 - Check Lettermint activity before you retry an email if the result is unclear or the attempt is more than 24 hours old.
-- Delivery and bounce results are not synchronized to Odoo. The Odoo **Sent** status does not confirm inbox delivery.
+- With the webhook of the guided setup, Lettermint reports bounces and failed deliveries back to Odoo. Without the webhook, the Odoo **Delivered** status only means that Lettermint accepted the email.
 - Configure incoming email in Odoo separately to receive replies.
 
 ## Data transfer

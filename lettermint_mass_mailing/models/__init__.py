@@ -1,1 +1,1 @@
-from . import mail_mail, mailing
+from . import lettermint, mail_mail, mailing

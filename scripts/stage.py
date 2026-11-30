@@ -12,7 +12,7 @@ if version not in ("18", "19"):
 root = Path(__file__).resolve().parents[1]
 output = root / ".build" / version
 output.mkdir(parents=True, exist_ok=True)
-for name in ("lettermint_mail", "lettermint_mass_mailing"):
+for name in ("lettermint_mail", "lettermint_mass_mailing", "lettermint_mail_inbound"):
     target = output / name
     if target.exists():
         shutil.rmtree(target)
