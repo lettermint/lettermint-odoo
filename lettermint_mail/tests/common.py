@@ -72,12 +72,39 @@ class FakeLettermint:
         self.suppressions = {}
         self.refuse = set()
         self.existing = set()
+        self.created_routes = {}
+        self.mx_ok = False
 
     def request(self, client, method, path, payload=None, params=None):
         self.calls.append((method, path, payload, client._token))
         key = (method, path)
         if key in self.fail:
             raise self.fail[key]
+        if method == "POST" and path.startswith("/projects/") and path.endswith("/routes"):
+            route_id = next(self.ids)
+            route = dict(
+                payload,
+                id=route_id,
+                slug="odoo-incoming-email",
+                project_id=path.split("/")[2],
+                inbound_domain_verified_at=None,
+            )
+            self.created_routes[route_id] = route
+            return {"data": route, "message": "created"}
+        if path.startswith("/routes/"):
+            route_id = path.split("/")[2]
+            if route_id not in self.created_routes:
+                raise TeamApiError("Lettermint returned HTTP 404.", 404)
+            if method == "GET":
+                return self.created_routes[route_id]
+            if method == "DELETE":
+                del self.created_routes[route_id]
+                return {}
+            if method == "POST" and path.endswith("/verify-inbound-domain"):
+                if not self.mx_ok:
+                    raise TeamApiError("Lettermint returned HTTP 422.", 422)
+                self.created_routes[route_id]["inbound_domain_verified_at"] = "2026-11-30T12:00:00Z"
+                return {"data": {"verified": True}}
         if path == "/suppressions" and method == "POST":
             emails = payload.get("emails") or [payload.get("email")]
             if set(emails) & self.refuse:

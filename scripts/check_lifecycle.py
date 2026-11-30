@@ -34,7 +34,13 @@ partner_id, server_id, template_id = partner.id, server.id, template.id
 env["ir.config_parameter"].set_param("lettermint.api_url", "https://api.example.com/v1")
 env.cr.commit()
 env["ir.module.module"].search(
-    [("name", "in", ["lettermint_mail", "lettermint_mass_mailing"])]
+    [
+        (
+            "name",
+            "in",
+            ["lettermint_mail", "lettermint_mass_mailing", "lettermint_mail_inbound"],
+        )
+    ]
 ).button_immediate_uninstall()
 env.cr.execute(
     "SELECT active, smtp_authentication, smtp_host FROM ir_mail_server WHERE id = %s", [server_id]

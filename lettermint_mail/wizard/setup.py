@@ -83,9 +83,14 @@ class Setup(models.TransientModel):
         self.invalidate_recordset(["setup_token"])
 
     @api.model
+    def _token_models(self):
+        """Return the wizards that keep a setup token while they are open."""
+        return ["lettermint.setup", "lettermint.disconnect"]
+
+    @api.model
     def _cron_remove_unused_tokens(self):
         limit = fields.Datetime.now() - timedelta(minutes=15)
-        for model in ("lettermint.setup", "lettermint.disconnect"):
+        for model in self._token_models():
             self.env[model].sudo().search(
                 [("setup_token_value", "!=", False), ("write_date", "<", limit)]
             ).write({"setup_token_value": False})

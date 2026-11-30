@@ -326,17 +326,23 @@ class LettermintEvent(models.Model):
     @api.model
     def _cron_process_events(self, limit=BATCH_SIZE):
         now = fields.Datetime.now()
-        events = self.sudo().search(
-            [
-                ("state", "=", "pending"),
-                "|",
-                ("next_attempt_at", "=", False),
-                ("next_attempt_at", "<=", now),
-            ],
-            order="id",
-            limit=limit,
+        event_ids = (
+            self.sudo()
+            .search(
+                [
+                    ("state", "=", "pending"),
+                    "|",
+                    ("next_attempt_at", "=", False),
+                    ("next_attempt_at", "<=", now),
+                ],
+                order="id",
+                limit=limit,
+            )
+            .ids
         )
-        for event in events:
+        for event_id in event_ids:
+            # Read one event at a time. An inbound event can hold a large message.
+            event = self.sudo().browse(event_id)
             try:
                 with self.env.cr.savepoint():
                     state = event._process()
@@ -354,7 +360,8 @@ class LettermintEvent(models.Model):
                     }
                 )
             self._commit()
-        if len(events) == limit:
+            event.invalidate_recordset(["payload"])
+        if len(event_ids) == limit:
             self.env.ref("lettermint_mail.ir_cron_lettermint_events")._trigger()
 
     @api.model

@@ -19,8 +19,8 @@ python3 scripts/stage.py "$ODOO_MAJOR"
 docker compose up -d db
 docker compose stop odoo
 docker compose run --rm --no-deps odoo odoo -d lettermint_demo \
-  -i contacts,sale_management,account,lettermint_mail,lettermint_mass_mailing \
-  -u lettermint_mail,lettermint_mass_mailing --stop-after-init --without-demo=all --max-cron-threads=0 --http-port=0
+  -i contacts,sale_management,account,lettermint_mail,lettermint_mass_mailing,lettermint_mail_inbound \
+  -u lettermint_mail,lettermint_mass_mailing,lettermint_mail_inbound --stop-after-init --without-demo=all --max-cron-threads=0 --http-port=0
 docker compose run --rm -T --no-deps odoo odoo shell -d lettermint_demo \
   --no-http --max-cron-threads=0 < scripts/seed.py
 docker compose up -d --wait odoo
