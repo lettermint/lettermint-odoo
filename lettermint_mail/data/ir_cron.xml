@@ -23,4 +23,12 @@
         <field name="interval_number">15</field>
         <field name="interval_type">minutes</field>
     </record>
+    <record id="ir_cron_lettermint_suppressions" model="ir.cron">
+        <field name="name">Lettermint: synchronize suppressions</field>
+        <field name="model_id" ref="model_lettermint_suppression"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_sync()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
 </odoo>

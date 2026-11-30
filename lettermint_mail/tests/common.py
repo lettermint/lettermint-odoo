@@ -69,12 +69,54 @@ class FakeLettermint:
         self.webhooks = {}
         self.deliveries = []
         self.webhook_secret = True
+        self.suppressions = {}
+        self.refuse = set()
+        self.existing = set()
 
     def request(self, client, method, path, payload=None, params=None):
         self.calls.append((method, path, payload, client._token))
         key = (method, path)
         if key in self.fail:
             raise self.fail[key]
+        if path == "/suppressions" and method == "POST":
+            emails = payload.get("emails") or [payload.get("email")]
+            if set(emails) & self.refuse:
+                raise TeamApiError("Lettermint returned HTTP 422. The emails.0 must be valid.", 422)
+            created, skipped = [], []
+            for email in emails:
+                if email in self.existing:
+                    skipped.append(email)
+                    continue
+                suppression_id = next(self.ids)
+                self.suppressions[suppression_id] = {
+                    "id": suppression_id,
+                    "type": "email",
+                    "value": email,
+                    "reason": payload["reason"],
+                    "scope": payload["scope"],
+                    "project_id": payload.get("project_id"),
+                    "route_id": None,
+                    "applies_to": payload.get("applies_to"),
+                }
+                created.append(email)
+            return {"data": {"created": created, "skipped": skipped}, "message": "added"}
+        if path == "/suppressions" and method == "GET":
+            params = params or {}
+            items = [
+                item
+                for item in self.suppressions.values()
+                if params.get("filter[value]", "") in item["value"]
+                and all(
+                    item[key] == params[f"filter[{key}]"]
+                    for key in ("scope", "project_id", "reason")
+                    if f"filter[{key}]" in params
+                )
+            ]
+            return {"data": items, "next_cursor": None}
+        if path.startswith("/suppressions/") and method == "DELETE":
+            if self.suppressions.pop(path.split("/")[2], None) is None:
+                raise TeamApiError("Lettermint returned HTTP 404.", 404)
+            return {}
         if method == "GET" and path == "/projects":
             return {"data": self.projects, "next_cursor": None}
         if method == "GET" and path.startswith("/projects/") and path.endswith("/routes"):

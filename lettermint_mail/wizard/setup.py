@@ -366,4 +366,5 @@ class Setup(models.TransientModel):
             "base_setup.default_external_email_server", True
         )
         connection._lettermint_after_setup(servers)
+        connection.action_import_suppressions()
         return connection, servers

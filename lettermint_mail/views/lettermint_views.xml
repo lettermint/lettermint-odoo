@@ -19,6 +19,9 @@
                         <button name="action_open_events" type="object" class="oe_stat_button" icon="fa-bolt">
                             <field name="event_count" widget="statinfo" string="Events"/>
                         </button>
+                        <button name="action_open_suppressions" type="object" class="oe_stat_button" icon="fa-ban">
+                            <field name="suppression_count" widget="statinfo" string="Suppressions"/>
+                        </button>
                     </div>
                     <div class="oe_title">
                         <label for="name"/>
@@ -40,6 +43,18 @@
                             <field name="webhook_ref"/>
                             <field name="last_event_at"/>
                         </group>
+                    </group>
+                    <group string="Suppressions">
+                        <group>
+                            <field name="sync_suppressions" widget="boolean_toggle"/>
+                            <field name="suppression_import_state" invisible="not suppression_import_state"/>
+                        </group>
+                        <group>
+                            <button name="action_import_suppressions" type="object" string="Import Suppressions"
+                                    class="btn-secondary" invisible="not sync_suppressions"
+                                    help="Add the Lettermint suppressions to the Odoo blocklist, and the Odoo blocklist to Lettermint."/>
+                        </group>
+                        <field name="suppression_import_error" invisible="not suppression_import_error" colspan="2"/>
                     </group>
                     <notebook>
                         <page string="Outgoing mail servers" name="servers">
@@ -215,4 +230,70 @@
             </xpath>
         </field>
     </record>
+    <record id="lettermint_suppression_list" model="ir.ui.view">
+        <field name="name">lettermint.suppression.list</field>
+        <field name="model">lettermint.suppression</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="state == 'failed'">
+                <field name="email"/>
+                <field name="origin"/>
+                <field name="reason"/>
+                <field name="state"/>
+                <field name="connection_id" optional="hide"/>
+                <field name="error" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="lettermint_suppression_form" model="ir.ui.view">
+        <field name="name">lettermint.suppression.form</field>
+        <field name="model">lettermint.suppression</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_retry" string="Try Again" type="object" invisible="state != 'failed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="email"/>
+                            <field name="origin"/>
+                            <field name="reason"/>
+                        </group>
+                        <group>
+                            <field name="connection_id"/>
+                            <field name="ref"/>
+                            <field name="blocked_by_lettermint"/>
+                            <field name="posted"/>
+                            <field name="attempts"/>
+                        </group>
+                    </group>
+                    <field name="error" invisible="not error"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="lettermint_suppression_search" model="ir.ui.view">
+        <field name="name">lettermint.suppression.search</field>
+        <field name="model">lettermint.suppression</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="email"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="from_odoo" string="From the Odoo blocklist" domain="[('origin', '=', 'odoo')]"/>
+                <filter name="from_lettermint" string="From Lettermint" domain="[('origin', '=', 'lettermint')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lettermint_suppression" model="ir.actions.act_window">
+        <field name="name">Lettermint suppressions</field>
+        <field name="res_model">lettermint.suppression</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_lettermint_suppression" name="Lettermint Suppressions" parent="base.menu_email"
+              action="action_lettermint_suppression" sequence="52"/>
 </odoo>
