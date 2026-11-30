@@ -10,7 +10,9 @@ Use the module for your Odoo version. Copy it into your Odoo add-ons directory, 
 
 ## Configuration
 
-Create a Lettermint project, verify your sender domain, and create a project API token. In Odoo outgoing mail server settings, select **Lettermint API**. Enter your token, sender filter, and optional route. Read and accept the data transfer notice. Save, test the connection, and send a test email to an address that you control.
+Create a Lettermint project and verify your sender domain. In Odoo, open **Settings**. In the **Emails** section, select **Set up Lettermint**. Enter a team API token with full access, select the project, routes, and sender domain, and accept the data transfer notice. Odoo creates its own API tokens, the outgoing mail servers, and a webhook for delivery events. Odoo does not keep the token that you entered.
+
+You can also configure a server manually. In Odoo outgoing mail server settings, select **Lettermint API**. Enter a project API token, sender filter, and optional route. Read and accept the data transfer notice. Save, test the connection, and send a test email to an address that you control.
 
 For campaigns, select the required server in the campaign's **Settings → Mail Server** field. Check tracking and unsubscribe links with a test campaign.
 

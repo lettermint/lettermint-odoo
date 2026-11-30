@@ -16,6 +16,14 @@ class IrMailServer(models.Model):
         groups="base.group_system",
         help="Enter the route slug. Leave empty to use the project default outbound route.",
     )
+    lettermint_connection_id = fields.Many2one(
+        "lettermint.connection",
+        "Lettermint connection",
+        ondelete="set null",
+        readonly=True,
+        copy=False,
+        groups="base.group_system",
+    )
     lettermint_consent = fields.Boolean(
         "Allow email data transfer",
         groups="base.group_system",

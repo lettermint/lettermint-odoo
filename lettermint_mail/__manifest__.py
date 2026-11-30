@@ -15,7 +15,10 @@
     "external_dependencies": {"python": ["requests"]},
     "data": [
         "security/ir.model.access.csv",
+        "data/ir_cron.xml",
         "views/ir_mail_server_views.xml",
+        "views/lettermint_views.xml",
+        "wizard/setup_views.xml",
         "wizard/test_email_views.xml",
     ],
     "installable": True,

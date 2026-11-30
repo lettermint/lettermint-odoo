@@ -11,6 +11,7 @@ This connector is in **beta** for Odoo Community 18 and 19. Live email delivery 
 ## Features
 
 - Send business email through Lettermint.
+- Connect Odoo to a Lettermint project with a guided setup.
 - Select a Lettermint route for each outgoing mail server.
 - Send campaigns with Odoo tracking and unsubscribe links.
 - Test your connection and send a test email from Odoo.
@@ -18,7 +19,9 @@ This connector is in **beta** for Odoo Community 18 and 19. Live email delivery 
 ## Requirements
 
 - Odoo Community 18 or 19, with access to install server add-ons.
-- A [Lettermint account](https://lettermint.co), a verified sender domain, and a project API token.
+- A [Lettermint account](https://lettermint.co) and a verified sender domain.
+- For the guided setup, a team API token with full access. Odoo does not keep this token.
+- To receive delivery events, Odoo must be available at a public HTTPS address. If one Odoo server has more than one database, the server must select the database from the host name, for example with `dbfilter`.
 
 For Odoo Online, use the separate [SMTP setup guide](docs/odoo-online.md). These add-ons cannot be installed on Odoo Online.
 
@@ -31,6 +34,27 @@ For Odoo Online, use the separate [SMTP setup guide](docs/odoo-online.md). These
 5. Install **Lettermint Email**. For campaigns, also install **Lettermint Email Marketing** and Odoo **Email Marketing**.
 
 ## Configuration
+
+### Guided setup
+
+1. In Lettermint, create a project and verify your sender domain.
+2. In Lettermint, open **Team settings → API tokens** and create a team API token with full access and no expiry date.
+3. In Odoo, open **Settings**. In the **Emails** section, select **Set up Lettermint**.
+4. Enter the team API token and select **Next**.
+5. Select the project, the route for business email, and the sender domain. If **Lettermint Email Marketing** is installed, also select the route for campaigns.
+6. Read the data transfer notice, select **Allow email data transfer**, and select **Connect**.
+
+Odoo then creates these items:
+
+- A project API token and a team API token named `Odoo <database>`. The team API token can only read projects, routes, domains, and messages, and manage webhooks and suppressions.
+- An outgoing mail server for each selected route. The server for business email gets the highest priority. The campaign server becomes the default server for new campaigns.
+- A webhook for delivery events, if Odoo uses a public HTTPS address. Lettermint sends a test event to it.
+
+Odoo does not keep the team API token that you entered. You can delete it in Lettermint after the setup.
+
+Open the connection from **Settings → Lettermint connections**. Select **Check Connection** to check the project and the webhook. If the web base URL of Odoo changes, select **Update Webhook**. To stop, select **Disconnect**. Odoo archives the servers of the connection and deletes the webhook. Enter a team API token in the disconnect window if Odoo must also delete its API tokens in Lettermint.
+
+### Manual setup
 
 1. In Lettermint, create a project, verify your sender domain, and create a project API token.
 2. In Odoo, open **Settings → Technical → Email → Outgoing Mail Servers** in developer mode.
@@ -46,7 +70,7 @@ A successful connection test does not confirm that the sender or route is ready.
 
 ### Email campaigns
 
-Create an outgoing mail server with the Lettermint route for your campaigns. Select this server in the campaign's **Settings → Mail Server** field. If the field is hidden, enable the dedicated outgoing mail server option in Email Marketing settings.
+The guided setup creates the server for campaigns. For a manual setup, create an outgoing mail server with the Lettermint route for your campaigns. Select this server in the campaign's **Settings → Mail Server** field. If the field is hidden, enable the dedicated outgoing mail server option in Email Marketing settings.
 
 Keep **Use Exclusion List** enabled where this setting is available. Send a test campaign and check its tracking and unsubscribe links before you send it to your contacts.
 
