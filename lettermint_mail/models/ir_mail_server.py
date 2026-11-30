@@ -38,14 +38,19 @@ class IrMailServer(models.Model):
         self.ensure_one()
         if not self.lettermint_consent or not self.lettermint_token:
             raise UserError(_("Set the project API token and allow data transfer first."))
-        return ApiSession(
-            self.lettermint_token,
-            self.lettermint_route,
-            self.from_filter,
-            smtp_from,
-            self.env["ir.config_parameter"].sudo().get_param("database.uuid"),
-            self.id,
-        )
+        parameters = self.env["ir.config_parameter"].sudo()
+        try:
+            return ApiSession(
+                self.lettermint_token,
+                self.lettermint_route,
+                self.from_filter,
+                smtp_from,
+                parameters.get_param("database.uuid"),
+                self.id,
+                parameters.get_param("lettermint.api_url"),
+            )
+        except DeliveryError as error:
+            raise UserError(str(error)) from None
 
     def _lettermint_connect(self, host, smtp_from, mail_server_id, allow_archived):
         server = self.sudo().browse(mail_server_id) if mail_server_id else self.browse()

@@ -21,6 +21,7 @@ template = env["mail.template"].create(
     }
 )
 partner_id, server_id, template_id = partner.id, server.id, template.id
+env["ir.config_parameter"].set_param("lettermint.api_url", "https://api.example.com/v1")
 env.cr.commit()
 env["ir.module.module"].search(
     [("name", "in", ["lettermint_mail", "lettermint_mass_mailing"])]
@@ -33,4 +34,9 @@ env.cr.execute("SELECT id FROM res_partner WHERE id = %s", [partner_id])
 assert env.cr.fetchone() == (partner_id,)
 env.cr.execute("SELECT mail_server_id FROM mail_template WHERE id = %s", [template_id])
 assert env.cr.fetchone() == (server_id,)
-print("PASS: removal archives the API server and preserves the template and business record")
+env.cr.execute("SELECT count(*) FROM ir_config_parameter WHERE key LIKE 'lettermint.%'")
+assert env.cr.fetchone() == (0,)
+print(
+    "PASS: removal archives the API server, removes its settings, and preserves the template "
+    "and business record"
+)

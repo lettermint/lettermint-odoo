@@ -28,7 +28,7 @@ For Odoo Online, use the separate [SMTP setup guide](docs/odoo-online.md). These
 2. Extract the archive. Copy the `lettermint_mail` folder into your Odoo add-ons directory. For campaigns, also copy `lettermint_mass_mailing`.
 3. Restart Odoo and enable developer mode.
 4. Open **Apps → Update Apps List**.
-5. Install **Email API Connector**. For campaigns, also install **Email Campaign Connector** and Odoo **Email Marketing**.
+5. Install **Lettermint Email**. For campaigns, also install **Lettermint Email Marketing** and Odoo **Email Marketing**.
 
 ## Configuration
 

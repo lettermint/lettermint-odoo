@@ -1,7 +1,7 @@
 {
-    "name": "Email Campaign Connector",
+    "name": "Lettermint Email Marketing",
     "version": "19.0.0.1.0",
-    "summary": "Send Odoo email through Lettermint",
+    "summary": "Send Odoo email campaigns through Lettermint",
     "description": "Requires a Lettermint account. Service fees can apply. After "
     "administrator consent, this module sends sender and recipient "
     "addresses, message content, headers, and attachments to "

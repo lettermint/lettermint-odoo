@@ -4,15 +4,44 @@ import base64
 import hashlib
 import json
 from email.utils import getaddresses, formataddr
+from urllib.parse import urlsplit
 
 import requests
 
-API_URL = "https://api.lettermint.co/v1"
+DEFAULT_API_URL = "https://api.lettermint.co/v1"
+# Plain HTTP is only accepted for a Lettermint instance on the same machine or Docker host.
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 TIMEOUT = (10, 60)
 
 
 class DeliveryError(Exception):
     """An error that is safe to show in Odoo's mail log."""
+
+
+def api_url(value=None):
+    """Return the normalized API base URL, or raise DeliveryError when it is unsafe."""
+    value = (value or "").strip() or DEFAULT_API_URL
+    try:
+        parts = urlsplit(value)
+        host = parts.hostname
+        _port = parts.port  # raises ValueError for an invalid port
+    except ValueError:
+        host = None
+    if (
+        not host
+        or parts.username
+        or parts.password
+        or parts.query
+        or parts.fragment
+        or parts.scheme not in ("https", "http")
+        or (parts.scheme == "http" and host not in LOCAL_HOSTS)
+    ):
+        raise DeliveryError(
+            "The Lettermint API address is invalid. Use an HTTPS address such as "
+            + DEFAULT_API_URL
+            + "."
+        )
+    return value.rstrip("/")
 
 
 def addresses(message, field):
@@ -148,8 +177,11 @@ def prepare_payload(message, recipients, route):
 class ApiSession:
     """Use the small session interface called by ir.mail_server.send_email."""
 
-    def __init__(self, token, route, from_filter, smtp_from, database_uuid, server_id):
+    def __init__(
+        self, token, route, from_filter, smtp_from, database_uuid, server_id, base_url=None
+    ):
         self._token = token
+        self._base_url = api_url(base_url)
         self.route = route
         self.from_filter = from_filter
         self.smtp_from = smtp_from
@@ -176,7 +208,7 @@ class ApiSession:
         try:
             response = requests.request(
                 method,
-                API_URL + path,
+                self._base_url + path,
                 headers=headers,
                 data=data,
                 timeout=TIMEOUT,

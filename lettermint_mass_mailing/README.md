@@ -1,4 +1,4 @@
-# Lettermint Email Campaign Connector for Odoo
+# Lettermint Email Marketing for Odoo
 
 Send email campaigns with [Lettermint](https://lettermint.co). Keep Odoo tracking and unsubscribe links.
 
@@ -6,7 +6,7 @@ This connector is in **beta** for Odoo Community 18 and 19. Live email delivery 
 
 ## Installation
 
-Use the module for your Odoo version. Copy it into your Odoo add-ons directory, restart Odoo, and update the Apps list in developer mode. Install **Email API Connector**, Odoo **Email Marketing**, and then **Email Campaign Connector**.
+Use the module for your Odoo version. Copy it into your Odoo add-ons directory, restart Odoo, and update the Apps list in developer mode. Install **Lettermint Email**, Odoo **Email Marketing**, and then **Lettermint Email Marketing**.
 
 ## Configuration
 
