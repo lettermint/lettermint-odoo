@@ -14,6 +14,7 @@ This connector is in **beta** for Odoo Community 18 and 19. Live email delivery 
 - Connect Odoo to a Lettermint project with a guided setup.
 - Select a Lettermint route for each outgoing mail server.
 - Send campaigns with Odoo tracking and unsubscribe links.
+- See bounces and failed deliveries on Odoo messages, contacts, and campaign statistics.
 - Test your connection and send a test email from Odoo.
 
 ## Requirements
@@ -79,13 +80,27 @@ Keep **Use Exclusion List** enabled where this setting is available. Send a test
 - Each email must have at least one visible **To** recipient. Use SMTP for emails with BCC recipients only.
 - The limit is 50 recipients per email and 25 MB per request, including attachments.
 - Use SMTP for signed or encrypted emails and other message formats that the API does not support.
-- Delivery and bounce results are available in Lettermint. They are not synchronized to Odoo. The Odoo **Sent** status does not confirm inbox delivery.
 - Configure incoming email in Odoo separately to receive replies.
 - To inspect a failed email, open **Settings → Technical → Email → Emails**. Correct the cause before you try again. If the send result is unclear, or the attempt is more than 24 hours old, check Lettermint activity first to avoid duplicate email.
 
+## Delivery results
+
+With a webhook, Lettermint reports what happens after Odoo sends an email through a Lettermint API server. Email that Odoo sends through SMTP does not get these results. Odoo updates the same statuses that it uses for its own bounce handling:
+
+| Lettermint event | Result in Odoo |
+| --- | --- |
+| Hard bounce | The recipient status on the message becomes **Bounced**. The bounce counter of the contact increases. In a campaign, the recipient becomes **Bounced**. With Email Marketing, Odoo adds an address to the blocklist after repeated bounces. |
+| Failed delivery | The recipient status becomes **Exception** with the reason. In a campaign, the recipient becomes **Exception**. |
+| Suppressed recipient | The recipient status becomes **Exception**. In a campaign, the recipient becomes **Cancelled** with the reason **Blacklisted Address**. |
+| Rejected by content policy | All recipients of the rejected email get the status **Exception**. |
+
+Odoo shows an email as **Delivered** when Lettermint accepts it. A later bounce or failure replaces that status. Other events, such as soft bounces, opens, and clicks, do not change a status. Administrators can see all events under **Settings → Technical → Email → Lettermint Events**, and on the contact with the **Email events** button.
+
+Odoo processes an event about one minute after it arrives. If an event cannot be processed, Odoo tries again later. After five attempts, the event gets the status **Failed**. Open the event to see the error, and select **Process Again** after you correct the cause.
+
 ## Data transfer
 
-After administrator consent, the connector sends sender and recipient addresses, message content, headers, and attachments to Lettermint for delivery. A Lettermint account is required. Service fees can apply. See the [Lettermint privacy policy](https://lettermint.co/privacy-policy).
+After administrator consent, the connector sends sender and recipient addresses, message content, headers, and attachments to Lettermint for delivery. Each email also includes the Odoo database ID and the email Message-ID as metadata. Lettermint returns this metadata in delivery events. A Lettermint account is required. Service fees can apply. See the [Lettermint privacy policy](https://lettermint.co/privacy-policy).
 
 ## Support
 

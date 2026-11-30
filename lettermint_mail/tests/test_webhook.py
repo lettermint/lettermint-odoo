@@ -149,10 +149,22 @@ class TestEventProcessing(TransactionCase):
 
     def store(self, **kwargs):
         with patch.object(type(self.env["ir.cron"]), "_trigger"):
-            return self.Event._store(self.connection, envelope(**kwargs))
+            event = self.Event._store(self.connection, envelope(**kwargs))
+        event.next_attempt_at = False
+        return event
+
+    def test_event_waits_for_the_send_transaction(self):
+        with patch.object(type(self.env["ir.cron"]), "_trigger") as trigger:
+            event = self.Event._store(self.connection, envelope(event="message.scheduled"))
+        self.assertEqual(trigger.call_args.args[0], event.next_attempt_at)
+        self.Event._cron_process_events()
+        self.assertEqual(event.state, "pending")
+        event.next_attempt_at = fields.Datetime.now() - timedelta(seconds=1)
+        self.Event._cron_process_events()
+        self.assertEqual(event.state, "ignored")
 
     def test_unknown_event_is_ignored(self):
-        event = self.store(event="message.opened")
+        event = self.store(event="message.scheduled")
         self.Event._cron_process_events()
         self.assertEqual(event.state, "ignored")
 
