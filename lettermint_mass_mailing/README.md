@@ -2,7 +2,7 @@
 
 Send email campaigns with [Lettermint](https://lettermint.co). Keep Odoo tracking and unsubscribe links.
 
-This connector is in **beta** for Odoo Community 18 and 19. Live email delivery still needs verification. Odoo Enterprise and Odoo.sh have not been verified. Odoo Online requires separate SMTP setup.
+This connector supports Odoo Community 18 and 19. Odoo Enterprise and Odoo.sh have not been verified. Odoo Online requires separate SMTP setup.
 
 ## Installation
 

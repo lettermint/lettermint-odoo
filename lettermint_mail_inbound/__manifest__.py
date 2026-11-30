@@ -1,6 +1,6 @@
 {
     "name": "Lettermint Incoming Email",
-    "version": "19.0.0.1.0",
+    "version": "19.0.1.0.0",
     "summary": "Receive replies and alias email in Odoo through Lettermint",
     "description": "Requires a Lettermint account and Lettermint Email. Service fees can "
     "apply. Lettermint receives email for the Odoo alias domain and sends it to Odoo "

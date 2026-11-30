@@ -199,7 +199,7 @@ class ApiSession:
         headers = {
             "X-Lettermint-Token": self._token,
             "Accept": "application/json",
-            "User-Agent": "lettermint-odoo/0.1.0",
+            "User-Agent": "lettermint-odoo/1.0.0",
         }
         if key:
             headers["Idempotency-Key"] = key

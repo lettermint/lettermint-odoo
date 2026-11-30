@@ -49,7 +49,7 @@ class TeamClient:
         headers = {
             "Authorization": "Bearer " + self._token,
             "Accept": "application/json",
-            "User-Agent": "lettermint-odoo/0.1.0",
+            "User-Agent": "lettermint-odoo/1.0.0",
         }
         data = None
         if payload is not None:

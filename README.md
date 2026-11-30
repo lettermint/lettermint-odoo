@@ -6,7 +6,7 @@
 
 Send email with [Lettermint](https://lettermint.co) from Odoo. Send invoices, notifications, and email campaigns with your Lettermint project.
 
-This connector is in **beta** for Odoo Community 18 and 19. Live email delivery still needs verification. Odoo Enterprise and Odoo.sh have not been verified.
+This connector supports Odoo Community 18 and 19. Odoo Enterprise and Odoo.sh have not been verified.
 
 ## Features
 
