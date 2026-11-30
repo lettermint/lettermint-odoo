@@ -72,6 +72,8 @@ class Disconnect(models.TransientModel):
                         f"{connection.project_token_ref}",
                         problems,
                     )
+                for path in connection._lettermint_remote_paths():
+                    self._delete(client, path, problems)
                 if connection.team_token_ref:
                     self._delete(client, f"/team/api-tokens/{connection.team_token_ref}", problems)
         except TeamApiError as error:

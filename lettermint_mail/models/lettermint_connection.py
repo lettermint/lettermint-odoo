@@ -211,8 +211,8 @@ class LettermintConnection(models.Model):
         except TeamApiError as error:
             raise UserError(str(error)) from None
 
-    @api.model
     def _webhook_events(self):
+        """Return the events of the webhook of this connection."""
         return list(WEBHOOK_EVENTS)
 
     @api.model
@@ -269,6 +269,10 @@ class LettermintConnection(models.Model):
     def _lettermint_before_disconnect(self):
         """Hook for modules that undo their setup changes before Odoo archives the servers."""
         return True
+
+    def _lettermint_remote_paths(self):
+        """Return API paths of other resources that Odoo created, to delete on disconnect."""
+        return []
 
     # ------------------------------------------------------------------
     # Actions

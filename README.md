@@ -16,6 +16,7 @@ This connector is in **beta** for Odoo Community 18 and 19. Live email delivery 
 - Send campaigns with Odoo tracking and unsubscribe links.
 - See bounces and failed deliveries on Odoo messages, contacts, and campaign statistics.
 - Keep the Odoo blocklist and the Lettermint suppressions in sync.
+- Receive replies and alias email in Odoo without an incoming mail server.
 - Test your connection and send a test email from Odoo.
 
 ## Requirements
@@ -30,10 +31,10 @@ For Odoo Online, use the separate [SMTP setup guide](docs/odoo-online.md). These
 ## Installation
 
 1. Download the branch for your Odoo version: [18.0](https://github.com/lettermint/lettermint-odoo/archive/refs/heads/18.0.zip) or [19.0](https://github.com/lettermint/lettermint-odoo/archive/refs/heads/19.0.zip).
-2. Extract the archive. Copy the `lettermint_mail` folder into your Odoo add-ons directory. For campaigns, also copy `lettermint_mass_mailing`.
+2. Extract the archive. Copy the `lettermint_mail` folder into your Odoo add-ons directory. For campaigns, also copy `lettermint_mass_mailing`. For incoming email, also copy `lettermint_mail_inbound`.
 3. Restart Odoo and enable developer mode.
 4. Open **Apps → Update Apps List**.
-5. Install **Lettermint Email**. For campaigns, also install **Lettermint Email Marketing** and Odoo **Email Marketing**.
+5. Install **Lettermint Email**. For campaigns, also install **Lettermint Email Marketing** and Odoo **Email Marketing**. For incoming email, also install **Lettermint Incoming Email**.
 
 ## Configuration
 
@@ -81,7 +82,7 @@ Keep **Use Exclusion List** enabled where this setting is available. Send a test
 - Each email must have at least one visible **To** recipient. Use SMTP for emails with BCC recipients only.
 - The limit is 50 recipients per email and 25 MB per request, including attachments.
 - Use SMTP for signed or encrypted emails and other message formats that the API does not support.
-- Configure incoming email in Odoo separately to receive replies.
+- To receive replies, use **Lettermint Incoming Email** or configure an incoming mail server in Odoo.
 - To inspect a failed email, open **Settings → Technical → Email → Emails**. Correct the cause before you try again. If the send result is unclear, or the attempt is more than 24 hours old, check Lettermint activity first to avoid duplicate email.
 
 ## Delivery results
@@ -107,6 +108,21 @@ The guided setup keeps the Odoo blocklist and the suppressions of the Lettermint
 - **Odoo to Lettermint.** When an address is added to the Odoo blocklist, for example from an unsubscribe link, Odoo adds a manual suppression for campaign email to the project. When the address is removed from the blocklist, Odoo deletes this suppression. Odoo does not delete suppressions that Lettermint created, such as bounces and complaints. Remove those in Lettermint.
 
 After the setup, Odoo imports the existing suppressions and then sends the existing blocklist to Lettermint. A large list can take some minutes. To import again, open the connection and select **Import Suppressions**. To stop the synchronization, turn off **Synchronize suppressions** on the connection. Each change is listed under **Settings → Technical → Email → Lettermint Suppressions**. If Lettermint refuses a change five times, it gets the status **Failed**. Correct the cause and select **Try Again**.
+
+## Incoming email
+
+With **Lettermint Incoming Email**, Lettermint receives email for the Odoo alias domain and sends it to Odoo. Odoo adds replies to the correct document and creates records from email to aliases, such as leads, tasks, or applicants, in the same way as with an incoming mail server.
+
+The domain must use Lettermint for incoming email. All email for the domain then goes to Odoo. Use a domain that only Odoo uses, for example `replies.example.com`. Do not use the domain of your mailboxes.
+
+1. Complete the guided setup. Incoming email needs the webhook, so Odoo must use a public HTTPS address.
+2. Open the connection from **Settings → Lettermint connections** and select **Set Up Incoming Email**.
+3. Enter the domain. Keep **Use as Odoo alias domain** and **Move existing aliases** selected, so that Odoo sends replies and alias email to this domain. Notifications keep a sender address on your sending domain, because Lettermint sends only from verified domains.
+4. Confirm the MX record, enter a team API token with full access, and select **Set Up**. Odoo creates an inbound route in the project and adds incoming email to the webhook. Odoo does not keep the token.
+5. With your DNS provider, add an MX record for the domain with priority `10` and the value `lettermint.mx`.
+6. Select **Check Connection**. Lettermint checks the MX record regularly. When the connection shows that incoming email is ready, send a reply to an Odoo email and check that it appears on the document.
+
+Odoo processes only email for its own inbound route. Other inbound routes of the project are ignored. Lettermint holds email above the spam threshold of the route until you release it in Lettermint. Lettermint refuses email larger than 25 MB, and Odoo shows the refusal as an event. To stop incoming email, disconnect with a team API token. Odoo then deletes the inbound route and gives the company and its aliases the previous alias domain again. Without a token, delete the route in Lettermint. If you uninstall only **Lettermint Incoming Email**, Odoo restores the alias domain and removes the incoming email events from the webhook, but the route stays in Lettermint.
 
 ## Data transfer
 

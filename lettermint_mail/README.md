@@ -24,7 +24,7 @@ See the [installation and configuration guide](https://github.com/lettermint/let
 - The limit is 50 recipients per email and 25 MB per request, including attachments.
 - Check Lettermint activity before you retry an email if the result is unclear or the attempt is more than 24 hours old.
 - With the webhook of the guided setup, Lettermint reports bounces and failed deliveries back to Odoo. Without the webhook, the Odoo **Delivered** status only means that Lettermint accepted the email.
-- Configure incoming email in Odoo separately to receive replies.
+- To receive replies, install Lettermint Incoming Email or configure an incoming mail server in Odoo.
 
 ## Data transfer
 
