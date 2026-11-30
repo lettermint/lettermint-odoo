@@ -2,7 +2,7 @@
 
 Receive replies and alias email in Odoo through [Lettermint](https://lettermint.co). No incoming mail server is necessary.
 
-This module is in **beta** for Odoo Community 18 and 19. Odoo Enterprise and Odoo.sh have not been verified. It requires **Lettermint Email** with a guided setup and a webhook.
+This module supports Odoo Community 18 and 19. Odoo Enterprise and Odoo.sh have not been verified. It requires **Lettermint Email** with a guided setup and a webhook.
 
 ## Installation
 

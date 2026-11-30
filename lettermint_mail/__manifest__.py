@@ -1,6 +1,6 @@
 {
     "name": "Lettermint Email",
-    "version": "19.0.0.1.0",
+    "version": "19.0.1.0.0",
     "summary": "Send Odoo email through Lettermint",
     "description": "Requires a Lettermint account. Service fees can apply. After "
     "administrator consent, this module sends sender and recipient "

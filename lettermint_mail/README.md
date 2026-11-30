@@ -2,7 +2,7 @@
 
 Send invoices, notifications, and other Odoo email with [Lettermint](https://lettermint.co).
 
-This connector is in **beta** for Odoo Community 18 and 19. Live email delivery still needs verification. Odoo Enterprise and Odoo.sh have not been verified. Odoo Online requires separate SMTP setup.
+This connector supports Odoo Community 18 and 19. Odoo Enterprise and Odoo.sh have not been verified. Odoo Online requires separate SMTP setup.
 
 ## Installation
 
@@ -21,7 +21,7 @@ See the [installation and configuration guide](https://github.com/lettermint/let
 ## Usage notes
 
 - Each email needs at least one visible **To** recipient. Use SMTP for emails with BCC recipients only, signed or encrypted emails, and other unsupported formats.
-- The limit is 50 recipients per email and 25 MB per request, including attachments.
+- The limit is 50 recipients per email and 50 MB per request, including attachments.
 - Check Lettermint activity before you retry an email if the result is unclear or the attempt is more than 24 hours old.
 - With the webhook of the guided setup, Lettermint reports bounces and failed deliveries back to Odoo. Without the webhook, the Odoo **Delivered** status only means that Lettermint accepted the email.
 - To receive replies, install Lettermint Incoming Email or configure an incoming mail server in Odoo.
