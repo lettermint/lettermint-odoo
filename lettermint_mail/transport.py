@@ -12,6 +12,10 @@ DEFAULT_API_URL = "https://api.lettermint.co/v1"
 # Plain HTTP is only accepted for a Lettermint instance on the same machine or Docker host.
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 TIMEOUT = (10, 60)
+# Lettermint accepts longer metadata values for project tokens, but keep them short.
+MAX_METADATA_VALUE = 500
+# Odoo adds this header to tell retries of one mail.mail apart from a new send of the message.
+MAIL_ID_HEADER = "X-Lettermint-Odoo-Mail"
 
 
 class DeliveryError(Exception):
@@ -97,6 +101,7 @@ def prepare_payload(message, recipients, route):
         "x-lettermint-route",
         "x-lm-preserve-message-id",
         "x-lettermint-odoo-campaign",
+        MAIL_ID_HEADER.lower(),
     }
     headers = {}
     seen = set()
@@ -186,6 +191,7 @@ class ApiSession:
         self.from_filter = from_filter
         self.smtp_from = smtp_from
         self._namespace = f"{database_uuid}:{server_id}"
+        self._database_uuid = database_uuid
         self.mail_server_name = "Lettermint API"
         self.last_message_id = None
 
@@ -261,7 +267,22 @@ class ApiSession:
         message_id = str(message.get("Message-ID", ""))
         if not message_id:
             raise DeliveryError("A Message-ID is required for safe API retries.")
-        identity = json.dumps([self._namespace, message_id, sorted(set(to_addrs))])
+        # Lettermint returns the metadata in webhook events. Odoo uses it to find the records
+        # of the email and to ignore events of email from other databases.
+        payload["metadata"] = {"odoo_message_id": message_id}
+        if self._database_uuid:
+            payload["metadata"]["odoo_db"] = str(self._database_uuid)
+        recipients = sorted(set(to_addrs))
+        if len(",".join(recipients)) <= MAX_METADATA_VALUE:
+            payload["metadata"]["odoo_recipients"] = ",".join(recipients)
+        if len(message_id) > MAX_METADATA_VALUE:
+            del payload["metadata"]["odoo_message_id"]
+        identity = [self._namespace, message_id, recipients]
+        if message.get(MAIL_ID_HEADER):
+            # A queue retry keeps the key. A new send of the message, such as Resend, gets a new
+            # key, so that Lettermint does not return the result of the earlier send.
+            identity.append(str(message[MAIL_ID_HEADER]))
+        identity = json.dumps(identity)
         key = "odoo-" + hashlib.sha256(identity.encode()).hexdigest()
         self.last_message_id = self._request("POST", "/send", payload, key)
         return {}

@@ -63,6 +63,24 @@ class TestMail(TransactionCase):
         self.assertEqual(payload["route"], "outgoing")
         self.assertEqual(payload["headers"]["Message-Id"], original_id)
         self.assertEqual(payload["headers"]["X-LM-Preserve-Message-ID"], "true")
+        self.assertEqual(
+            payload["metadata"],
+            {
+                "odoo_message_id": original_id,
+                "odoo_db": self.env["ir.config_parameter"].sudo().get_param("database.uuid"),
+                "odoo_recipients": "reader@example.com",
+            },
+        )
+
+    def test_mail_id_header_only_for_lettermint(self):
+        mail = self.new_mail()
+        headers = mail._prepare_outgoing_list(self.server)[0]["headers"]
+        self.assertEqual(headers["X-Lettermint-Odoo-Mail"], str(mail.id))
+        smtp_server = self.env["ir.mail_server"].create(
+            {"name": "SMTP", "smtp_host": "smtp.invalid"}
+        )
+        headers = mail._prepare_outgoing_list(smtp_server)[0]["headers"]
+        self.assertNotIn("X-Lettermint-Odoo-Mail", headers)
 
     def test_queue_failure_is_visible(self):
         mail = self.new_mail()

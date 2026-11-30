@@ -90,6 +90,52 @@ class TestTransport(TransactionCase):
         self.assertFalse(first["allow_redirects"])
         self.assertEqual(first["timeout"], (10, 60))
 
+    def test_new_send_of_a_message_gets_a_new_key(self):
+        session = self.session()
+        response = Mock(status_code=202)
+        response.json.return_value = {"message_id": "accepted-id"}
+        keys = []
+        with patch(
+            "odoo.addons.lettermint_mail.transport.requests.request", return_value=response
+        ) as request:
+            for mail_id in ("10", "10", "11"):
+                msg = self.message()
+                msg["X-Lettermint-Odoo-Mail"] = mail_id
+                session.send_message(msg, "", ["reader@example.com"])
+                keys.append(request.call_args.kwargs["headers"]["Idempotency-Key"])
+                payload = json.loads(request.call_args.kwargs["data"])
+                self.assertNotIn("X-Lettermint-Odoo-Mail", payload["headers"])
+        self.assertEqual(keys[0], keys[1])
+        self.assertNotEqual(keys[1], keys[2])
+
+    def test_metadata(self):
+        session = self.session()
+        response = Mock(status_code=202)
+        response.json.return_value = {"message_id": "accepted-id"}
+        msg = self.message()
+        msg["Cc"] = "copy@example.com"
+        with patch(
+            "odoo.addons.lettermint_mail.transport.requests.request", return_value=response
+        ) as request:
+            session.send_message(msg, "", ["reader@example.com", "copy@example.com"])
+            metadata = json.loads(request.call_args.kwargs["data"])["metadata"]
+            self.assertEqual(
+                metadata,
+                {
+                    "odoo_message_id": "<test@example.com>",
+                    "odoo_db": "test-db",
+                    "odoo_recipients": "copy@example.com,reader@example.com",
+                },
+            )
+            many = [f"reader-{number:03d}@example.com" for number in range(40)]
+            msg.replace_header("To", ", ".join(many))
+            del msg["Cc"]
+            session.send_message(msg, "", many)
+            metadata = json.loads(request.call_args.kwargs["data"])["metadata"]
+        # Long recipient lists are left out to keep each value short.
+        self.assertNotIn("odoo_recipients", metadata)
+        self.assertTrue(all(len(value) <= 500 for value in metadata.values()))
+
     def test_followers_get_distinct_keys(self):
         session = self.session()
         msg = self.message()

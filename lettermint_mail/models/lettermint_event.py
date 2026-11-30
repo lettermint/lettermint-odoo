@@ -1,7 +1,10 @@
 import logging
 from datetime import timedelta
+from email.message import EmailMessage
 
 import psycopg2
+
+from markupsafe import escape as html_escape
 
 from odoo import _, api, fields, models, modules, tools
 
@@ -11,6 +14,9 @@ _logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 5
 BATCH_SIZE = 200
+# Odoo processes an event one minute after it arrives. The send transaction of the email is then
+# committed, so that Odoo does not replace the result of the event.
+PROCESS_DELAY = timedelta(minutes=1)
 # Minutes to wait before the next attempt, after the first, second, third, and fourth failure.
 RETRY_DELAYS = [1, 5, 30, 120]
 
@@ -121,7 +127,10 @@ class LettermintEvent(models.Model):
         if event.event_type == "webhook.test":
             event.state = "done"
         else:
-            self.env.ref("lettermint_mail.ir_cron_lettermint_events")._trigger()
+            event.next_attempt_at = fields.Datetime.now() + PROCESS_DELAY
+            self.env.ref("lettermint_mail.ir_cron_lettermint_events").sudo()._trigger(
+                event.next_attempt_at
+            )
         return event
 
     # ------------------------------------------------------------------
@@ -144,6 +153,145 @@ class LettermintEvent(models.Model):
         if handler is None:
             return "ignored"
         return handler() or "done"
+
+    # ------------------------------------------------------------------
+    # Delivery results
+    # ------------------------------------------------------------------
+
+    def _odoo_message(self):
+        """Return the mail.message of the email, if Odoo still has it."""
+        self.ensure_one()
+        if not self.rfc_message_id:
+            return self.env["mail.message"]
+        return (
+            self.env["mail.message"]
+            .sudo()
+            .search([("message_id", "=", self.rfc_message_id)], order="id", limit=1)
+        )
+
+    def _event_recipients(self):
+        """Return the recipients of the event: its recipient, or the recipients of the API call."""
+        self.ensure_one()
+        if self.recipient:
+            return {self.recipient}
+        metadata = (self.payload or {}).get("metadata") or {}
+        recipients = metadata.get("odoo_recipients") if isinstance(metadata, dict) else None
+        if not isinstance(recipients, str):
+            return set()
+        return set(tools.email_normalize_all(recipients))
+
+    def _matching_notifications(self, all_recipients=False):
+        """Return the email notifications of the event recipients.
+
+        With all_recipients, an event without a recipient applies to the recipients of the API
+        call, or to all recipients of the message when Odoo did not send them as metadata.
+        """
+        notifications = self._odoo_message().notification_ids.filtered(
+            lambda notification: notification.notification_type == "email"
+        )
+        recipients = self._event_recipients()
+        if not recipients:
+            return (
+                notifications if all_recipients and not self.recipient else notifications.browse()
+            )
+        has_address = "mail_email_address" in notifications._fields
+
+        def matches(notification):
+            # Odoo sends to every address of a partner.
+            addresses = set(tools.email_normalize_all(notification.res_partner_id.email or ""))
+            if has_address and notification.mail_email_address:
+                addresses |= set(tools.email_normalize_all(notification.mail_email_address))
+            return bool(addresses & recipients)
+
+        return notifications.filtered(matches)
+
+    def _failure_type(self, model, preferred):
+        """Return the preferred failure type when this Odoo version has it."""
+        field = self.env[model]._fields["failure_type"]
+        return preferred if preferred in field.get_values(self.env) else "unknown"
+
+    def _failure_reason(self, text):
+        details = f" ({self.summary})" if self.summary else ""
+        return _("Lettermint: %(text)s%(details)s", text=text, details=details)
+
+    def _apply_failure(self, failure_type, reason, all_recipients=False):
+        """Mark the email as not delivered. A bounce or another failure is not replaced."""
+        notifications = self._matching_notifications(all_recipients).filtered(
+            lambda notification: (
+                notification.notification_status in ("ready", "process", "pending", "sent")
+            )
+        )
+        if not notifications:
+            return
+        notifications.write(
+            {
+                "notification_status": "exception",
+                "failure_type": self._failure_type("mail.notification", failure_type),
+                "failure_reason": reason,
+            }
+        )
+        notifications.mail_message_id._notify_message_notification_update()
+
+    def _apply_bounce(self):
+        """Process a hard bounce like Odoo processes a bounce email."""
+        if not self.recipient:
+            return
+        message_dict = {
+            "bounced_email": self.recipient,
+            "bounced_partner": self.env["res.partner"]
+            .sudo()
+            .search([("email_normalized", "=", self.recipient)]),
+            "bounced_msg_ids": [self.rfc_message_id] if self.rfc_message_id else [],
+            "bounced_message": self._odoo_message(),
+            # Odoo converts the body from HTML to text. Escape it to keep addresses like <a@b.c>.
+            "body": html_escape(self._failure_reason(_("the recipient server rejected the email"))),
+            "email_from": "Lettermint",
+            "to": self.recipient,
+            "message_id": f"<lettermint-event-{self.event_uid}>",
+        }
+        self.env["mail.thread"].sudo()._routing_handle_bounce(EmailMessage(), message_dict)
+
+    def _handle_message_hard_bounced(self):
+        if not self._is_from_this_database():
+            return "ignored"
+        self._apply_bounce()
+        return "done"
+
+    def _handle_message_failed(self):
+        if not self._is_from_this_database():
+            return "ignored"
+        self._apply_failure("unknown", self._failure_reason(_("delivery failed")))
+        return "done"
+
+    def _handle_message_suppressed(self):
+        if not self._is_from_this_database():
+            return "ignored"
+        self._apply_failure(
+            "mail_bl",
+            self._failure_reason(_("the recipient is on the suppression list")),
+        )
+        return "done"
+
+    def _handle_message_policy_rejected(self):
+        if not self._is_from_this_database():
+            return "ignored"
+        # This event is about the email, not about one recipient.
+        self._apply_failure(
+            "mail_spam",
+            self._failure_reason(_("the email was rejected by the content policy")),
+            all_recipients=True,
+        )
+        return "done"
+
+    def _handle_message_delivered(self):
+        # Odoo already shows an accepted email as delivered. Keep the event for reference.
+        return "done" if self._is_from_this_database() else "ignored"
+
+    _handle_message_soft_bounced = _handle_message_delivered
+    _handle_message_opened = _handle_message_delivered
+    _handle_message_clicked = _handle_message_delivered
+    _handle_message_spam_complaint = _handle_message_delivered
+    _handle_message_unsubscribed = _handle_message_delivered
 
     def _commit(self):
         if not modules.module.current_test:
