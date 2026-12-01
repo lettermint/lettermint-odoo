@@ -2,7 +2,7 @@ import json
 from unittest.mock import Mock, patch
 
 from odoo import release
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 from odoo.addons.base.models.ir_mail_server import MailDeliveryException
 
@@ -63,6 +63,24 @@ class TestMail(TransactionCase):
         self.assertEqual(payload["route"], "outgoing")
         self.assertEqual(payload["headers"]["Message-Id"], original_id)
         self.assertEqual(payload["headers"]["X-LM-Preserve-Message-ID"], "true")
+        self.assertEqual(
+            payload["metadata"],
+            {
+                "odoo_message_id": original_id,
+                "odoo_db": self.env["ir.config_parameter"].sudo().get_param("database.uuid"),
+                "odoo_recipients": "reader@example.com",
+            },
+        )
+
+    def test_mail_id_header_only_for_lettermint(self):
+        mail = self.new_mail()
+        headers = mail._prepare_outgoing_list(self.server)[0]["headers"]
+        self.assertEqual(headers["X-Lettermint-Odoo-Mail"], str(mail.id))
+        smtp_server = self.env["ir.mail_server"].create(
+            {"name": "SMTP", "smtp_host": "smtp.invalid"}
+        )
+        headers = mail._prepare_outgoing_list(smtp_server)[0]["headers"]
+        self.assertNotIn("X-Lettermint-Odoo-Mail", headers)
 
     def test_queue_failure_is_visible(self):
         mail = self.new_mail()
@@ -135,6 +153,27 @@ class TestMail(TransactionCase):
             self.server.test_smtp_connection()
         self.assertEqual(request.call_args.args, ("GET", "https://api.lettermint.co/v1/ping"))
 
+    def test_api_url_parameter(self):
+        parameters = self.env["ir.config_parameter"].sudo()
+        parameters.set_param("lettermint.api_url", "http://host.docker.internal/v1")
+        response = Mock(status_code=200)
+        with patch(
+            "odoo.addons.lettermint_mail.transport.requests.request", return_value=response
+        ) as request:
+            self.server.test_smtp_connection()
+        self.assertEqual(request.call_args.args, ("GET", "http://host.docker.internal/v1/ping"))
+
+        parameters.set_param("lettermint.api_url", "http://api.example.com/v1")
+        with patch("odoo.addons.lettermint_mail.transport.requests.request") as request:
+            with self.assertRaises(UserError):
+                self.server.test_smtp_connection()
+            mail = self.new_mail()
+            with patch("odoo.modules.module.current_test", False):
+                mail.send()
+        request.assert_not_called()
+        self.assertEqual(mail.state, "exception")
+        self.assertIn("API address", mail.failure_reason)
+
     def test_standard_smtp_is_unchanged(self):
         smtp_server = self.env["ir.mail_server"].create(
             {
@@ -158,8 +197,13 @@ class TestMail(TransactionCase):
         smtp_server = self.env["ir.mail_server"].create(
             {"name": "Keep SMTP", "smtp_host": "smtp.invalid"}
         )
+        parameters = self.env["ir.config_parameter"].sudo()
+        parameters.set_param("lettermint.api_url", "https://api.example.com/v1")
+        parameters.set_param("other.lettermint.setting", "keep")
         self.server.flush_recordset()
         uninstall_hook(self.env)
         self.assertFalse(self.server.active)
         self.assertTrue(smtp_server.active)
         self.assertTrue(self.server.exists())
+        self.assertFalse(parameters.get_param("lettermint.api_url"))
+        self.assertEqual(parameters.get_param("other.lettermint.setting"), "keep")

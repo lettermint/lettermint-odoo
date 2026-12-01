@@ -10,3 +10,4 @@
 - Keep the RFC Message-ID distinct from the Lettermint message UUID.
 - Treat the prepared Odoo envelope as the delivery recipient list. Do not send to display-only addresses or expose BCC recipients.
 - Do not claim Odoo Online, Enterprise, or Odoo.sh verification without tests in that environment.
+- To test against another Lettermint instance, set the system parameter `lettermint.api_url`, for example `http://host.docker.internal/v1` for a local stack. Plain HTTP is accepted only for local hosts.

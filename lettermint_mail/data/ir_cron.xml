@@ -1,0 +1,34 @@
+<odoo noupdate="1">
+    <record id="ir_cron_lettermint_events" model="ir.cron">
+        <field name="name">Lettermint: process events</field>
+        <field name="model_id" ref="model_lettermint_event"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_process_events()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="ir_cron_lettermint_event_cleanup" model="ir.cron">
+        <field name="name">Lettermint: remove old events</field>
+        <field name="model_id" ref="model_lettermint_event"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_cleanup()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+    <record id="ir_cron_lettermint_setup_tokens" model="ir.cron">
+        <field name="name">Lettermint: remove unused setup tokens</field>
+        <field name="model_id" ref="model_lettermint_setup"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_remove_unused_tokens()</field>
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="ir_cron_lettermint_suppressions" model="ir.cron">
+        <field name="name">Lettermint: synchronize suppressions</field>
+        <field name="model_id" ref="model_lettermint_suppression"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_sync()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
+</odoo>
