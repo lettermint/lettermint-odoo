@@ -8,7 +8,13 @@ from odoo.tests import Form, TransactionCase, tagged
 from odoo.addons.lettermint_mail.team_api import TeamApiError
 from odoo.addons.lettermint_mail.tests.common import PROJECT, SETUP_TOKEN, FakeLettermint
 
-from ..inbound import InboundError, add_delivered_to, build_message, message_bytes
+from ..inbound import (
+    InboundError,
+    add_delivered_to,
+    allowed_download,
+    build_message,
+    message_bytes,
+)
 
 ROUTE = "odoo-incoming-email"
 
@@ -114,9 +120,42 @@ class TestInboundMessage(TransactionCase):
             "http://storage.lettermint.co/raw/1",
             "https://storage.example.com/raw/1",
             "https://lettermint.co.example.com/raw/1",
+            # urlsplit sees lettermint.co, but requests connects to attacker.example.
+            "https://attacker.example\\@lettermint.co/x",
+            "https://attacker.example\\.lettermint.co/x",
+            "https://user@storage.lettermint.co/raw/1",
+            "https://user:secret@storage.lettermint.co/raw/1",
+            "https://storage.lettermint.co@attacker.example/raw/1",
+            "https://attacker.example#@storage.lettermint.co/raw/1",
+            "https://storage.lettermint.co\t/raw/1",
+            "//storage.lettermint.co/raw/1",
+            "http://localhost/raw/1",
+            "https://127.0.0.1/raw/1",
+            "http://[::1]/raw/1",
+            "http://host.docker.internal/raw/1",
         ):
-            with self.subTest(url=url), self.assertRaises(InboundError):
-                message_bytes(inbound_data(raw={"url": url}))
+            with self.subTest(url=url), patch(
+                "odoo.addons.lettermint_mail_inbound.inbound.requests.get"
+            ) as get:
+                with self.assertRaises(InboundError):
+                    message_bytes(inbound_data(raw={"url": url}))
+                get.assert_not_called()
+
+    def test_local_download_needs_local_api(self):
+        response = MagicMock(status_code=200)
+        response.__enter__.return_value = response
+        response.iter_content.return_value = [b"From: a@example.com\r\n\r\nBody"]
+        for url in ("http://localhost/raw/1", "http://[::1]/raw/1", "http://host.docker.internal/raw/1"):
+            self.assertFalse(allowed_download(url))
+            self.assertTrue(allowed_download(url, allow_local=True))
+            with self.subTest(url=url), patch(
+                "odoo.addons.lettermint_mail_inbound.inbound.requests.get", return_value=response
+            ):
+                raw = message_bytes(inbound_data(raw={"url": url}), allow_local=True)
+            self.assertTrue(raw.endswith(b"Body"))
+        # A local instance does not make other hosts or tricks acceptable.
+        self.assertFalse(allowed_download("http://storage.lettermint.co/raw/1", allow_local=True))
+        self.assertFalse(allowed_download("http://attacker.example\\@localhost/x", allow_local=True))
 
     def test_unusual_content(self):
         forwarded = b"From: a@example.com\r\nSubject: Original\r\n\r\nOriginal body\r\n"
@@ -239,6 +278,20 @@ class TestInboundProcessing(TransactionCase):
         self.assertTrue(
             self.env["mail.message"].search([("message_id", "=", "<reply-1@example.com>")])
         )
+
+    def test_local_downloads_only_for_local_api(self):
+        Event = self.env["lettermint.event"]
+        parameters = self.env["ir.config_parameter"].sudo()
+        for value, expected in (
+            (False, False),
+            ("https://api.lettermint.co/v1", False),
+            ("https://localhost.example.com/v1", False),
+            ("http://host.docker.internal/v1", True),
+            ("http://localhost:8000/v1", True),
+        ):
+            parameters.set_param("lettermint.api_url", value)
+            with self.subTest(value=value):
+                self.assertEqual(Event._local_lettermint(), expected)
 
     def test_other_errors_are_retried(self):
         with patch.object(

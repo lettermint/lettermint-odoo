@@ -11,6 +11,8 @@ from email.utils import format_datetime, formataddr
 from urllib.parse import urlsplit
 
 import requests
+from urllib3.exceptions import LocationParseError
+from urllib3.util import parse_url
 
 from odoo.addons.lettermint_mail.transport import LOCAL_HOSTS, DeliveryError
 
@@ -22,18 +24,36 @@ class InboundError(DeliveryError):
     """An inbound message that cannot be read now. Odoo tries again later."""
 
 
-def allowed_download(url):
-    """Accept only HTTPS addresses of Lettermint, and local addresses for a local Lettermint."""
-    parts = urlsplit(url or "")
-    host = (parts.hostname or "").lower()
-    if host in LOCAL_HOSTS:
-        return parts.scheme in ("http", "https")
-    return parts.scheme == "https" and (host == "lettermint.co" or host.endswith(".lettermint.co"))
+def allowed_download(url, allow_local=False):
+    """Accept only HTTPS addresses of Lettermint.
+
+    Local addresses are accepted only with allow_local, for a local Lettermint instance.
+    """
+    if not isinstance(url, str) or not url or "\\" in url or any(ord(c) < 33 for c in url):
+        return False
+    try:
+        parts = urlsplit(url)
+        # requests parses the address with urllib3. Check the host that urllib3 sees, and make
+        # sure that both parsers agree, so that the download goes to the host that is checked.
+        parsed = parse_url(url)
+    except (ValueError, LocationParseError):
+        return False
+    host = (parsed.host or "").lower().strip("[]")
+    if (
+        parsed.auth
+        or parts.username is not None
+        or host != (parts.hostname or "").lower()
+        or parsed.scheme != parts.scheme.lower()
+    ):
+        return False
+    if allow_local and host in LOCAL_HOSTS:
+        return parsed.scheme in ("http", "https")
+    return parsed.scheme == "https" and (host == "lettermint.co" or host.endswith(".lettermint.co"))
 
 
-def download(url):
+def download(url, allow_local=False):
     """Download a signed Lettermint URL without following redirects."""
-    if not allowed_download(url):
+    if not allowed_download(url, allow_local):
         raise InboundError("The download address of the message is not a Lettermint address.")
     try:
         with requests.get(url, timeout=TIMEOUT, allow_redirects=False, stream=True) as response:
@@ -67,7 +87,7 @@ def _clean(value):
     return " ".join(str(value).splitlines())
 
 
-def build_message(data):
+def build_message(data, allow_local=False):
     """Build the message from the parsed event data, when the original message is not available."""
     message = EmailMessage()
     standard = {"from", "to", "cc", "reply-to", "subject", "date", "delivered-to"}
@@ -125,7 +145,7 @@ def build_message(data):
             except (binascii.Error, ValueError):
                 raise InboundError("An attachment of the message is not valid Base64.") from None
         elif attachment.get("url"):
-            content = download(attachment["url"])
+            content = download(attachment["url"], allow_local)
         else:
             continue
         content_type, params = _content_type(attachment.get("content_type"))
@@ -175,11 +195,15 @@ def add_delivered_to(raw, recipient):
     return f"Delivered-To: {recipient}\r\n".encode() + raw
 
 
-def message_bytes(data):
-    """Return the original message, or a message built from the event data."""
+def message_bytes(data, allow_local=False):
+    """Return the original message, or a message built from the event data.
+
+    allow_local accepts downloads from a local Lettermint instance. Use it only when the
+    configured API address is local.
+    """
     raw = data.get("raw") if isinstance(data.get("raw"), dict) else {}
     if raw.get("url"):
-        content = download(raw["url"])
+        content = download(raw["url"], allow_local)
     else:
-        content = build_message(data)
+        content = build_message(data, allow_local)
     return add_delivered_to(content, data.get("recipient"))
