@@ -1,6 +1,9 @@
 import logging
+from urllib.parse import urlsplit
 
 from odoo import _, api, models
+
+from odoo.addons.lettermint_mail.transport import LOCAL_HOSTS
 
 from ..inbound import message_bytes
 
@@ -58,7 +61,7 @@ class LettermintEvent(models.Model):
         if not self.connection_id._is_own_inbound(data, data.get("_context")):
             # Another inbound route of the project. Another application processes it.
             return "ignored"
-        raw = message_bytes(data)
+        raw = message_bytes(data, allow_local=self._local_lettermint())
         state = "done"
         try:
             with self.env.cr.savepoint():
@@ -75,6 +78,17 @@ class LettermintEvent(models.Model):
         # Remove the message content and the signed download links from the event.
         self.payload = {key: data[key] for key in KEPT_KEYS if key in data}
         return state
+
+    def _local_lettermint(self):
+        """Return True when the system parameter lettermint.api_url points to a local instance.
+
+        Only then can a download address be on a local host.
+        """
+        value = self.env["ir.config_parameter"].sudo().get_param("lettermint.api_url") or ""
+        try:
+            return (urlsplit(value.strip()).hostname or "") in LOCAL_HOSTS
+        except ValueError:
+            return False
 
     def _handle_inbound_rejected(self):
         # Lettermint refused the email in the SMTP conversation. Keep the event for reference.
